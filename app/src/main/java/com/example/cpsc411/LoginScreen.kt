@@ -12,7 +12,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,9 +24,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.navigation.NavController
 
 @Composable
-fun LoginScreen () {
+fun LoginScreen (navController: NavController) {
 
     var email by remember { mutableStateOf("") }
 
@@ -69,6 +69,7 @@ fun LoginScreen () {
 
         Button(onClick = {
             Log.i("Credential", "Email: $email, Password: $password")
+            navController.navigate("home")
         }) {
             Text(text = "Login")
         }
