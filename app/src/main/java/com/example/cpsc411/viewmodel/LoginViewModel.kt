@@ -10,6 +10,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import com.example.cpsc411.model.TokenStorage
 
 sealed interface LoginState {
     data object Idle : LoginState
@@ -18,7 +21,8 @@ sealed interface LoginState {
     data class Error(val message: String) : LoginState
 }
 
-class LoginViewModel : ViewModel() {
+class LoginViewModel(application: Application) : AndroidViewModel(application) {
+    private val tokenStorage = TokenStorage(application)
     var state by mutableStateOf<LoginState>(LoginState.Idle)
         private set
 
@@ -26,7 +30,8 @@ class LoginViewModel : ViewModel() {
         viewModelScope.launch {
             state = LoginState.Loading
             state = try {
-                ApiClient.authApi.login(LoginRequest(username, password))
+                val response = ApiClient.authApi.login(LoginRequest(username, password))
+                tokenStorage.saveToken(response.accessToken)
                 LoginState.Success
             } catch (e: Exception) {
                 LoginState.Error("Invalid username or password")
