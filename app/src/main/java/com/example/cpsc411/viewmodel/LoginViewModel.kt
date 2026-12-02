@@ -1,6 +1,8 @@
 
 package com.example.cpsc411.viewmodel
 
+import com.example.cpsc411.model.ApiClient
+import com.example.cpsc411.model.LoginRequest
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -20,14 +22,14 @@ class LoginViewModel : ViewModel() {
     var state by mutableStateOf<LoginState>(LoginState.Idle)
         private set
 
-    fun login(email: String, password: String) {
+    fun login(username: String, password: String) {
         viewModelScope.launch {
             state = LoginState.Loading
-            delay(1000) // fake network call
-            state = if (email == "test@test.com" && password == "1234") {
+            state = try {
+                ApiClient.authApi.login(LoginRequest(username, password))
                 LoginState.Success
-            } else {
-                LoginState.Error("Invalid email or password")
+            } catch (e: Exception) {
+                LoginState.Error("Invalid username or password")
             }
         }
     }
