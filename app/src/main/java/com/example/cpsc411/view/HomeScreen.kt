@@ -1,16 +1,45 @@
 package com.example.cpsc411.view
 
+import android.graphics.fonts.FontFamily
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.cpsc411.R
+import com.example.cpsc411.ui.theme.Baloo
+import com.example.cpsc411.ui.theme.CoffeeBrown
+import com.example.cpsc411.ui.theme.CustomGrey
 import com.example.cpsc411.viewmodel.HomeViewModel
 
 @Composable
@@ -19,7 +48,138 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
 
     LaunchedEffect(Unit) { viewModel.getUserData() }
 
-    Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-        Text("Welcome, ${userData?.name ?: "..."}")
+    Column(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(200.dp)
+                .background(CoffeeBrown)
+        ){
+            Text(text="Find the nearest cafe near you!",
+                fontSize = 27.sp,
+                fontFamily = Baloo,
+                color = Color.White,
+                modifier = Modifier
+                    .padding(start = 10.dp, top = 100.dp)
+                    .fillMaxWidth(),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+        }
+
+        Box(
+            modifier = Modifier
+                .padding(top = 50.dp, start = 60.dp, end = 50.dp)
+                .width(400.dp)
+                .height(55.dp)
+                .background(CustomGrey,
+                    shape = RoundedCornerShape(10.dp))
+        ){
+            Image(painter = painterResource(id = R.drawable.img_1),
+                contentDescription = "Magnifying glass",
+                modifier = Modifier
+                    .size(50.dp)
+                    .padding(start = 20.dp)
+                    .align(Alignment.CenterStart)
+                    .clickable{
+
+                    }
+            )
+            Text(text = "Search cafes",
+                fontSize = 24.sp,
+                fontFamily = Baloo,
+                color = Color.Black,
+                modifier = Modifier
+                    .padding(start = 80.dp, top = 10.dp)
+                )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .padding(top = 20.dp, start = 35.dp, end = 0.dp)
+                    .weight(1.4f)
+
+                    .height(55.dp)
+                    .background(Color.White)
+                    .border(1.dp, CoffeeBrown, shape = RoundedCornerShape(10.dp))
+            ) {
+                Text(text = "Within 3 mi",
+                    fontSize = 18.sp,
+                    fontFamily = Baloo,
+                    color = Color.Black,
+                    modifier = Modifier
+                        .padding(start = 20.dp, top = 12.dp)
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .padding(top = 20.dp, start = 0.dp, end = 35.dp)
+                    .weight(1.4f)
+                    .height(55.dp)
+                    .background(CoffeeBrown, shape = RoundedCornerShape(10.dp))
+
+            ) {
+                Text(text = "Use my location",
+                    fontSize = 18.sp,
+                    fontFamily = Baloo,
+                    color = Color.White,
+                    modifier = Modifier
+                        .padding(start = 10.dp, top = 12.dp)
+                )
+                Image(painter = painterResource(id = R.drawable.img_3),
+                    contentDescription = "Location",
+                    modifier = Modifier
+                        .size(48.dp)
+                        .padding(start = 18.dp, bottom = 3.dp, end = 3.dp)
+                        .align(Alignment.CenterEnd)
+                        .clickable {
+
+                        }
+                )
+            }
+        }
+            Text(text = "Fullerton, CA",
+                fontSize = 20.sp,
+                fontFamily = Baloo,
+                color = CoffeeBrown,
+                modifier = Modifier
+                    .padding(start = 35.dp, top = 20.dp))
+        data class Cafe(val name: String, val distance: String, val address: String)
+
+        val cafes = listOf(
+            Cafe("Sunrise Coffee", "0.2 mi", "123 Main St"),
+            Cafe("Bean There", "0.4 mi", "45 Harbor Blvd"),
+            Cafe("The Daily Grind", "0.8 mi", "9 Chapman Ave")
+        )
+
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(30.dp)
+        ) {
+            items(cafes) { cafe ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    border = BorderStroke(1.dp, CoffeeBrown)
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 25.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(cafe.name, color = Color.Black, fontSize = 23.sp)
+                            Text(cafe.distance, color = CoffeeBrown, fontSize = 16.sp)
+                        }
+                        Text(cafe.address, color = Color.Gray, fontSize = 15.sp,
+                            modifier = Modifier.padding(top = 7.dp))
+                    }
+                }
+            }
+        }
     }
 }

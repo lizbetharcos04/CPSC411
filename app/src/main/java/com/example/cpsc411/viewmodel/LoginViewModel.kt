@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import com.example.cpsc411.model.TokenStorage
 
@@ -34,6 +35,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 tokenStorage.saveToken(response.accessToken)
                 LoginState.Success
             } catch (e: Exception) {
+                Log.e("Login", "Login failed: ${e::class.java.simpleName} - ${e.message}", e)
                 LoginState.Error("Invalid username or password")
             }
         }

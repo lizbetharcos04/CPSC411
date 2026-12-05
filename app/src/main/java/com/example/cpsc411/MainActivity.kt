@@ -16,7 +16,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val navController = rememberNavController()
-            NavHost(navController = navController, startDestination = "login", builder = {
+            NavHost(navController = navController, startDestination = "home", builder = {
             composable("login", ) {
                 LoginScreen(navController)
             }
