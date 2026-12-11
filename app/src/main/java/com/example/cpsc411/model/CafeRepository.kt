@@ -6,7 +6,7 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 private const val METERS_PER_MILE = 1609.34
-private const val USE_FAKE_DATA = true
+private const val USE_FAKE_DATA = false
 class CafeRepository {
 
 

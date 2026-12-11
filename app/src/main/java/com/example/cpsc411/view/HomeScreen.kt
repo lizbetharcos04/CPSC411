@@ -6,7 +6,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.fonts.FontFamily
 import android.location.Geocoder
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -33,17 +32,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,7 +57,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,7 +68,6 @@ import com.example.cpsc411.ui.theme.CoffeeBrown
 import com.example.cpsc411.ui.theme.CustomGrey
 import com.example.cpsc411.viewmodel.CafeUiState
 import com.example.cpsc411.viewmodel.CafeViewModel
-import com.example.cpsc411.viewmodel.HomeViewModel
 import androidx.core.net.toUri
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
@@ -77,11 +76,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import com.example.cpsc411.model.FavoriteCafe
 
 @Composable
 fun HomeScreen(viewModel: CafeViewModel = viewModel()) {
     val state = viewModel.uiState
     val context = LocalContext.current
+    var showFavorites by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
     var locating by remember { mutableStateOf(false) }
@@ -91,6 +92,7 @@ fun HomeScreen(viewModel: CafeViewModel = viewModel()) {
         locating = true
         message = null
         val client = LocationServices.getFusedLocationProviderClient(context)
+
         @SuppressLint("MissingPermission")
         val task = client.getCurrentLocation(
             Priority.PRIORITY_BALANCED_POWER_ACCURACY,
@@ -120,14 +122,18 @@ fun HomeScreen(viewModel: CafeViewModel = viewModel()) {
     ) { result ->
         val granted = result[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
                 result[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        if (granted) fetchLocation() else message = "Location permission is needed to find cafes near you."
+        if (granted) fetchLocation() else message =
+            "Location permission is needed to find cafes near you."
     }
 
     val onUseLocationClick = {
         val hasPermission =
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
                     PackageManager.PERMISSION_GRANTED ||
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    ) ==
                     PackageManager.PERMISSION_GRANTED
         if (hasPermission) {
             fetchLocation()
@@ -147,8 +153,9 @@ fun HomeScreen(viewModel: CafeViewModel = viewModel()) {
                 .fillMaxWidth()
                 .height(200.dp)
                 .background(CoffeeBrown)
-        ){
-            Text(text="Find the nearest cafe near you!",
+        ) {
+            Text(
+                text = "Find the nearest cafe near you!",
                 fontSize = 27.sp,
                 fontFamily = Baloo,
                 color = Color.White,
@@ -156,7 +163,7 @@ fun HomeScreen(viewModel: CafeViewModel = viewModel()) {
                     .padding(start = 10.dp, top = 100.dp)
                     .fillMaxWidth(),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
+            )
         }
 
         Box(
@@ -164,16 +171,19 @@ fun HomeScreen(viewModel: CafeViewModel = viewModel()) {
                 .padding(top = 50.dp, start = 60.dp, end = 50.dp)
                 .width(400.dp)
                 .height(55.dp)
-                .background(CustomGrey,
-                    shape = RoundedCornerShape(10.dp))
-        ){
-            Image(painter = painterResource(id = R.drawable.img_1),
+                .background(
+                    CustomGrey,
+                    shape = RoundedCornerShape(10.dp)
+                )
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.img_1),
                 contentDescription = "Magnifying glass",
                 modifier = Modifier
                     .size(50.dp)
                     .padding(start = 20.dp)
                     .align(Alignment.CenterStart)
-                    .clickable{
+                    .clickable {
 
                     }
             )
@@ -234,7 +244,8 @@ fun HomeScreen(viewModel: CafeViewModel = viewModel()) {
                     .background(Color.White)
                     .border(1.dp, CoffeeBrown, shape = RoundedCornerShape(10.dp))
             ) {
-                Text(text = "Within 1 mi",
+                Text(
+                    text = "Within 1 mi",
                     fontSize = 18.sp,
                     fontFamily = Baloo,
                     color = Color.Black,
@@ -250,14 +261,16 @@ fun HomeScreen(viewModel: CafeViewModel = viewModel()) {
                     .background(CoffeeBrown, shape = RoundedCornerShape(10.dp))
 
             ) {
-                Text(text = "Use my location",
+                Text(
+                    text = "Use my location",
                     fontSize = 18.sp,
                     fontFamily = Baloo,
                     color = Color.White,
                     modifier = Modifier
                         .padding(start = 10.dp, top = 12.dp)
                 )
-                Image(painter = painterResource(id = R.drawable.img_3),
+                Image(
+                    painter = painterResource(id = R.drawable.img_3),
                     contentDescription = "Location",
                     modifier = Modifier
                         .size(48.dp)
@@ -269,74 +282,129 @@ fun HomeScreen(viewModel: CafeViewModel = viewModel()) {
                 )
             }
         }
-            Text(text = "Fullerton, CA",
-                fontSize = 20.sp,
-                fontFamily = Baloo,
-                color = CoffeeBrown,
-                modifier = Modifier
-                    .padding(start = 35.dp, top = 20.dp))
-        when (state) {
-            is CafeUiState.Loading -> Box(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = CoffeeBrown)
-            }
-            is CafeUiState.Error -> Column(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(text = state.message, fontFamily = Baloo)
-                Button(onClick = { viewModel.loadCafes() }) {
-                    Text("Retry")
-                }
-            }
-            is CafeUiState.Success -> LazyColumn(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(30.dp)
+        Text(
+            text = "Fullerton, CA",
+            fontSize = 20.sp,
+            fontFamily = Baloo,
+            color = CoffeeBrown,
+            modifier = Modifier
+                .padding(start = 35.dp, top = 20.dp)
+        )
+        Row(
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(state.cafes, key = { it.id }) { cafe ->
-                Card(
-                    onClick = {
-                        val mapsUri =
-                            "geo:${cafe.lat},${cafe.lon}?q=${cafe.lat},${cafe.lon}(${Uri.encode(cafe.name)})".toUri()
-                        try {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, mapsUri))
-                        } catch (e: ActivityNotFoundException) {
-                            val webUri =
-                                "https://www.google.com/maps/search/?api=1&query=${cafe.lat},${cafe.lon}".toUri()
-                            context.startActivity(Intent(Intent.ACTION_VIEW, webUri))
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = BorderStroke(1.dp, CoffeeBrown)
+            FilterChip(
+                selected = !showFavorites,
+                onClick = { showFavorites = false },
+                label = { Text("Nearby") })
+            FilterChip(
+                selected = showFavorites,
+                onClick = { showFavorites = true },
+                label = { Text("Favorites") })
+        }
+        if (showFavorites) {
+            FavoritesList(
+                favorites = viewModel.favorites,
+                onRemove = viewModel::removeFavorite,
+                modifier = Modifier.fillMaxWidth().weight(1f)
+            )
+        } else {
+            when (state) {
+                is CafeUiState.Loading -> Box(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 25.dp)) {
-                        Row(
+                    CircularProgressIndicator(color = CoffeeBrown)
+                }
+
+                is CafeUiState.Error -> Column(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(text = state.message, fontFamily = Baloo)
+                    Button(onClick = { viewModel.loadCafes() }) {
+                        Text("Retry")
+                    }
+                }
+
+                is CafeUiState.Success -> LazyColumn(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(30.dp)
+                ) {
+                    items(state.cafes, key = { it.id }) { cafe ->
+                        val isFavorite = viewModel.favorites.any { it.id == cafe.id }
+                        Card(
+                            onClick = {
+                                val mapsUri =
+                                    "geo:${cafe.lat},${cafe.lon}?q=${cafe.lat},${cafe.lon}(${
+                                        Uri.encode(
+                                            cafe.name
+                                        )
+                                    })".toUri()
+                                try {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, mapsUri))
+                                } catch (e: ActivityNotFoundException) {
+                                    val webUri =
+                                        "https://www.google.com/maps/search/?api=1&query=${cafe.lat},${cafe.lon}".toUri()
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, webUri))
+                                }
+                            },
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            border = BorderStroke(1.dp, CoffeeBrown)
                         ) {
-                            Text(
-                                text = cafe.name,
-                                color = Color.Black,
-                                fontSize = 23.sp
-                            )
-                            Text(
-                                text = "${cafe.distanceMiles} mi",
-                                color = CoffeeBrown,
-                                fontSize = 16.sp
-                            )
-                        }
-                        cafe.address?.let {
-                            Text(text = it, color = Color.Gray, fontSize = 14.sp)
-                        }
+                            Column(
+                                modifier = Modifier.padding(
+                                    horizontal = 14.dp,
+                                    vertical = 25.dp
+                                )
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = cafe.name,
+                                        color = Color.Black,
+                                        fontSize = 23.sp
+                                    )
+                                    IconButton(onClick = { viewModel.toggleFavorite(cafe) }) {
+                                        Icon(
+                                            imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                            contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
+                                            tint = CoffeeBrown
+                                        )
+                                    }
+                                    Text(
+                                        text = "${cafe.distanceMiles} mi",
+                                        color = CoffeeBrown,
+                                        fontSize = 16.sp
+                                    )
+                                }
+                                cafe.address?.let {
+                                    Text(text = it, color = Color.Gray, fontSize = 14.sp)
+                                }
+                            }
                         }
                     }
                 }
+            }
+        }
+        fun openInMaps(context: Context, name: String, lat: Double, lon: Double) {
+            val geo = "geo:$lat,$lon?q=$lat,$lon(${Uri.encode(name)})".toUri()
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, geo))
+            } catch (e: ActivityNotFoundException) {
+                context.startActivity(
+                    Intent(
+                        Intent.ACTION_VIEW,
+                        "https://www.google.com/maps/search/?api=1&query=$lat,$lon".toUri()
+                    )
+                )
             }
         }
     }
@@ -350,3 +418,72 @@ private fun cityName(context: Context, lat: Double, lon: Double): String? = try 
 } catch (e: Exception) {
     null
 }
+
+
+    fun openInMaps(context: Context, name: String, lat: Double, lon: Double) {
+        val geo = "geo:$lat,$lon?q=$lat,$lon(${Uri.encode(name)})".toUri()
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, geo))
+        } catch (e: ActivityNotFoundException) {
+            context.startActivity(
+                Intent(
+                    Intent.ACTION_VIEW,
+                    "https://www.google.com/maps/search/?api=1&query=$lat,$lon".toUri()
+                )
+            )
+        }
+    }
+    @Composable
+    fun FavoritesList(
+        favorites: List<FavoriteCafe>,
+        onRemove: (String) -> Unit,
+        modifier: Modifier = Modifier,
+
+        ) {
+        val context = LocalContext.current
+
+        if (favorites.isEmpty()) {
+            Box(modifier, contentAlignment = Alignment.Center) {
+                Text(
+                    text = "No favorites yet. Tap the heart on a cafe to save it.",
+                    fontFamily = Baloo,
+                    color = Color.Gray
+                )
+            }
+            return
+        }
+
+        LazyColumn(
+            modifier = modifier,
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            items(favorites, key = { it.id }) { fav ->
+                Card(
+                    onClick = { openInMaps(context, fav.name, fav.lat, fav.lon) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    border = BorderStroke(1.dp, CoffeeBrown)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(fav.name, fontFamily = Baloo, fontSize = 20.sp)
+                            fav.address?.let { Text(it, color = Color.Gray, fontSize = 14.sp) }
+                        }
+                        IconButton(onClick = { onRemove(fav.id) }) {
+                            Icon(
+                                imageVector = Icons.Default.Favorite,
+                                contentDescription = "Remove from favorites",
+                                tint = CoffeeBrown
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+

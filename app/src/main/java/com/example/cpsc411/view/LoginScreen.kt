@@ -100,8 +100,10 @@ fun LoginScreen (navController: NavController,
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        TextButton(onClick = {}) {
-            Text(text = "Forgot Password?", fontSize = 15.sp)
+        TextButton(onClick = {
+            navController.navigate("createAccount")
+        }) {
+            Text(text = "Create an account?", fontSize = 15.sp)
         }
 
 
