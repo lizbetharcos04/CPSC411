@@ -1,9 +1,16 @@
 package com.example.cpsc411.view
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.fonts.FontFamily
+import android.location.Geocoder
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -33,6 +40,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,6 +52,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cpsc411.R
 import com.example.cpsc411.ui.theme.Baloo
@@ -50,11 +62,76 @@ import com.example.cpsc411.viewmodel.CafeUiState
 import com.example.cpsc411.viewmodel.CafeViewModel
 import com.example.cpsc411.viewmodel.HomeViewModel
 import androidx.core.net.toUri
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Locale
 
 @Composable
 fun HomeScreen(viewModel: CafeViewModel = viewModel()) {
     val state = viewModel.uiState
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var locating by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    val fetchLocation = {
+        locating = true
+        message = null
+        val client = LocationServices.getFusedLocationProviderClient(context)
+        @SuppressLint("MissingPermission")
+        val task = client.getCurrentLocation(
+            Priority.PRIORITY_BALANCED_POWER_ACCURACY,
+            CancellationTokenSource().token
+        )
+        task.addOnSuccessListener { loc ->
+            if (loc != null) {
+                scope.launch {
+                    val label = withContext(Dispatchers.IO) {
+                        cityName(context, loc.latitude, loc.longitude)
+                    } ?: "Current location"
+                    viewModel.useLocation(loc.latitude, loc.longitude, label)
+                    locating = false
+                }
+            } else {
+                locating = false
+                message = "Couldn't find your location. Check that location is on and try again."
+            }
+        }.addOnFailureListener {
+            locating = false
+            message = "Couldn't get your location."
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
+        val granted = result[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                result[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) fetchLocation() else message = "Location permission is needed to find cafes near you."
+    }
+
+    val onUseLocationClick = {
+        val hasPermission =
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                    PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                    PackageManager.PERMISSION_GRANTED
+        if (hasPermission) {
+            fetchLocation()
+        } else {
+            permissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
@@ -142,8 +219,8 @@ fun HomeScreen(viewModel: CafeViewModel = viewModel()) {
                         .size(48.dp)
                         .padding(start = 18.dp, bottom = 3.dp, end = 3.dp)
                         .align(Alignment.CenterEnd)
-                        .clickable {
-
+                        .clickable(enabled = !locating) {
+                            onUseLocationClick()
                         }
                 )
             }
@@ -219,4 +296,13 @@ fun HomeScreen(viewModel: CafeViewModel = viewModel()) {
             }
         }
     }
+}
+@Suppress("DEPRECATION")
+private fun cityName(context: Context, lat: Double, lon: Double): String? = try {
+    Geocoder(context, Locale.getDefault())
+        .getFromLocation(lat, lon, 1)
+        ?.firstOrNull()
+        ?.let { listOfNotNull(it.locality, it.adminArea).joinToString(", ").ifBlank { null } }
+} catch (e: Exception) {
+    null
 }
