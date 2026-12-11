@@ -1,6 +1,5 @@
 package com.example.cpsc411.viewmodel
 
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -29,22 +28,10 @@ class CafeViewModel(
         viewModelScope.launch {
             uiState = CafeUiState.Loading
             uiState = try {
-                val t0 = System.currentTimeMillis()
-                val cafes = repository.getNearbyCafes(
-                    lat = 33.8704,
-                    lon = -117.9242,
-                    radiusMiles = 0.5
-                )
-                Log.d("Timing", "Overpass: ${System.currentTimeMillis() - t0} ms")
-                CafeUiState.Success(
-                    repository.getNearbyCafes(lat = 33.8704, lon = -117.9242, radiusMiles = 0.5)
-                )
+                CafeUiState.Success(repository.getNearbyCafes())
             } catch (e: Exception) {
-                Log.e("Cafes", "Load failed", e)
                 CafeUiState.Error("Couldn't load cafes")
             }
-
         }
-
     }
 }
