@@ -30,10 +30,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,9 +51,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -74,6 +82,7 @@ import java.util.Locale
 fun HomeScreen(viewModel: CafeViewModel = viewModel()) {
     val state = viewModel.uiState
     val context = LocalContext.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
     var locating by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -168,13 +177,48 @@ fun HomeScreen(viewModel: CafeViewModel = viewModel()) {
 
                     }
             )
-            Text(text = "Search cafes",
-                fontSize = 24.sp,
-                fontFamily = Baloo,
-                color = Color.Black,
+            BasicTextField(
+                value = viewModel.searchQuery,
+                onValueChange = viewModel::onSearchChange,
+                singleLine = true,
+                textStyle = TextStyle(fontSize = 24.sp, fontFamily = Baloo, color = Color.Black),
+                cursorBrush = SolidColor(CoffeeBrown),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = {
+                    keyboard?.hide()
+                    viewModel.submitSearch()
+                }),
                 modifier = Modifier
-                    .padding(start = 80.dp, top = 10.dp)
-                )
+                    .align(Alignment.CenterStart)
+                    .fillMaxWidth()
+                    .padding(start = 48.dp, end = 48.dp),
+                decorationBox = { innerTextField ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (viewModel.searchQuery.isEmpty()) {
+                            Text(
+                                text = "Search cafes",
+                                fontSize = 24.sp,
+                                fontFamily = Baloo,
+                                color = Color.Gray
+                            )
+                        }
+                        innerTextField()
+                    }
+                }
+            )
+            if (viewModel.searchQuery.isNotEmpty()) {
+                IconButton(
+                    onClick = { viewModel.clearSearch() },
+                    modifier = Modifier.align(Alignment.CenterEnd)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_2),
+                        contentDescription = "Clear search",
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
         }
         Row(
             modifier = Modifier
@@ -190,7 +234,7 @@ fun HomeScreen(viewModel: CafeViewModel = viewModel()) {
                     .background(Color.White)
                     .border(1.dp, CoffeeBrown, shape = RoundedCornerShape(10.dp))
             ) {
-                Text(text = "Within 3 mi",
+                Text(text = "Within 1 mi",
                     fontSize = 18.sp,
                     fontFamily = Baloo,
                     color = Color.Black,

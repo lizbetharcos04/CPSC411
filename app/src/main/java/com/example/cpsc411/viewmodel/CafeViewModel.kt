@@ -7,7 +7,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.cpsc411.model.Cafe
 import com.example.cpsc411.model.CafeRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
 sealed interface CafeUiState {
     data object Loading : CafeUiState
@@ -20,14 +22,19 @@ class CafeViewModel(
 ) : ViewModel() {
     var locationLabel by mutableStateOf("Fullerton, CA")
         private set
+    private var loadJob: Job? = null
 
+    var searchQuery by mutableStateOf("")
+        private set
     private var lat = 33.8704
     private var lon = -117.9242
     private val radiusMiles = 0.5
     var uiState by mutableStateOf<CafeUiState>(CafeUiState.Loading)
         private set
 
-    init { loadCafes() }
+    init {
+        loadCafes()
+    }
 
     fun useLocation(newLat: Double, newLon: Double, label: String) {
         lat = newLat
@@ -35,13 +42,31 @@ class CafeViewModel(
         locationLabel = label
         loadCafes()
     }
+
+    fun onSearchChange(text: String) {
+        searchQuery = text
+    }
+
+    fun submitSearch() = loadCafes()
+
+    fun clearSearch() {
+        searchQuery = ""
+        loadCafes()
+    }
+
     fun loadCafes() {
         viewModelScope.launch {
-            uiState = CafeUiState.Loading
-            uiState = try {
-                CafeUiState.Success(repository.getNearbyCafes(lat, lon, radiusMiles))
-            } catch (e: Exception) {
-                CafeUiState.Error("Couldn't load cafes")
+            loadJob?.cancel()
+            loadJob = viewModelScope.launch {
+                uiState = CafeUiState.Loading
+                uiState = try {
+                    CafeUiState.Success(repository.getNearbyCafes(lat, lon, radiusMiles, searchQuery)
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    CafeUiState.Error("Couldn't load cafes")
+                }
             }
         }
     }
