@@ -1,8 +1,7 @@
 
 package com.example.cpsc411.viewmodel
 
-import com.example.cpsc411.model.ApiClient
-import com.example.cpsc411.model.LoginRequest
+
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,7 +12,9 @@ import kotlinx.coroutines.launch
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
-import com.example.cpsc411.model.TokenStorage
+import com.example.cpsc411.model.AuthRepository
+import com.example.cpsc411.model.authMessage
+import kotlin.coroutines.cancellation.CancellationException
 
 sealed interface LoginState {
     data object Idle : LoginState
@@ -23,20 +24,23 @@ sealed interface LoginState {
 }
 
 class LoginViewModel(application: Application) : AndroidViewModel(application) {
-    private val tokenStorage = TokenStorage(application)
+    private val repo = AuthRepository()
     var state by mutableStateOf<LoginState>(LoginState.Idle)
         private set
-
     fun login(username: String, password: String) {
+        if (username.isBlank() || password.isBlank()) {
+            state = LoginState.Error("Enter your email and password")
+            return
+        }
         viewModelScope.launch {
             state = LoginState.Loading
             state = try {
-                val response = ApiClient.authApi.login(LoginRequest(username, password))
-                tokenStorage.saveToken(response.accessToken)
+                repo.signIn(username.trim(), password)
                 LoginState.Success
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                Log.e("Login", "Login failed: ${e::class.java.simpleName} - ${e.message}", e)
-                LoginState.Error("Invalid username or password")
+                LoginState.Error(authMessage(e))
             }
         }
     }

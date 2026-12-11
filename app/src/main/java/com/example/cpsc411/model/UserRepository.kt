@@ -1,15 +1,15 @@
 package com.example.cpsc411.model
 
-import kotlinx.coroutines.delay
+import com.google.firebase.auth.FirebaseAuth
 
-class UserRepository {
+class UserRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance()) {
 
-    suspend fun fetchUserData() : UserData {
-        delay(2000)
+    suspend fun fetchUserData(): UserData {
+        val user = auth.currentUser ?: throw IllegalStateException("Not signed in")
         return UserData(
-            id = 1,
-            name = "Test User",
-            email = "test@test.com"
+            id = 0,
+            name = user.displayName ?: user.email?.substringBefore("@") ?: "Friend",
+            email = user.email ?: ""
         )
     }
 }

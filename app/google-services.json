@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "761967345091",
+    "project_id": "cafe-fc412",
+    "storage_bucket": "cafe-fc412.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:761967345091:android:68f78566b5de90452a5176",
+        "android_client_info": {
+          "package_name": "com.example.cpsc411"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAMcRUF1lmEygUUhQ_CWsgHCC5hhu-zgWk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
